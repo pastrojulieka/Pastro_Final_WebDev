@@ -30,7 +30,8 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
         $username = (string) $request->request->get('username', '');
         $password = (string) $request->request->get('password', '');
 
-        $request->getSession()->set(Security::LAST_USERNAME, $username);
+        // store last username in session (avoid direct dependency on Security class)
+        $request->getSession()->set('_security.last_username', $username);
 
         return new Passport(
             new UserBadge($username),
