@@ -1,0 +1,45 @@
+<!-- NAVBAR -->
+<nav class="bg-white shadow-lg border-b-2 border-orange-100 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-6 py-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <a href="{{ path('app_home') }}">
+          <img src="{{ asset('img/SD logo.png') }}" alt="Logo" class="h-12">
+        </a>
+      </div>
+      
+      <div class="flex items-center gap-4">
+        <a href="{{ path('app_home') }}" class="hidden md:flex items-center gap-2 px-4 py-2 {% if app.request.attributes.get('_route') == 'app_home' %}bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg shadow-md{% else %}text-orange-600 hover:bg-orange-50 rounded-lg{% endif %} transition font-lato font-medium">
+          <i class="fa-solid fa-house"></i>
+          <span>Home</span>
+        </a>
+        <a href="{{ path('app_about') }}" class="hidden md:flex items-center gap-2 px-4 py-2 {% if app.request.attributes.get('_route') == 'app_about' %}bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg shadow-md{% else %}text-orange-600 hover:bg-orange-50 rounded-lg{% endif %} transition font-lato font-medium">
+          <i class="fa-solid fa-info-circle"></i>
+          <span>About Us</span>
+        </a>
+        <a href="{{ path('app_user_dashboard') }}" class="hidden md:flex items-center gap-2 px-4 py-2 {% if app.request.attributes.get('_route') == 'app_user_dashboard' %}bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg shadow-md{% else %}text-orange-600 hover:bg-orange-50 rounded-lg{% endif %} transition font-lato font-semibold">
+          <i class="fa-solid fa-box"></i>
+          <span>Products</span>
+        </a>
+        <a href="{{ path('app_contact') }}" class="hidden md:flex items-center gap-2 px-4 py-2 {% if app.request.attributes.get('_route') == 'app_contact' %}bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg shadow-md{% else %}text-orange-600 hover:bg-orange-50 rounded-lg{% endif %} transition font-lato font-medium">
+          <i class="fa-solid fa-envelope"></i>
+          <span>Contact Us</span>
+        </a>
+        
+        {% if app.user %}
+          <div class="flex items-center gap-2 px-4 py-2 bg-orange-50 rounded-full">
+            <div class="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
+              {{ app.user.username|slice(0, 1)|upper }}
+            </div>
+            <span class="hidden sm:inline text-sm font-semibold text-gray-800">{{ app.user.username }}</span>
+          </div>
+          
+          <a href="{{ path('app_logout') }}" class="px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold rounded-lg hover:shadow-lg transition">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+

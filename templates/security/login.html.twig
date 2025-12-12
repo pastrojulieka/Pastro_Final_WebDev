@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Login{% endblock %}
+{% block title %}Log in!{% endblock %}
 
 {% block body %}
 
@@ -16,6 +16,8 @@
         --white: #ffffff;
         --light-gray: #f8f9fa;
         --border-gray: #e0e0e0;
+        --error-red: #dc3545;
+        --success-green: #28a745;
     }
 
     body {
@@ -73,9 +75,8 @@
     }
     
     .logo-container img {
-        max-width: 180px;
+        max-width: 500px;
         height: auto;
-        
     }
     
     .welcome-text {
@@ -110,6 +111,45 @@
     .form-subtitle {
         color: var(--text-light);
         font-size: 0.95rem;
+    }
+    
+    .alert {
+        padding: 14px 18px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .alert-danger {
+        background-color: #fee;
+        border: 2px solid var(--error-red);
+        color: var(--error-red);
+    }
+    
+    .alert-success {
+        background-color: #e8f5e9;
+        border: 2px solid var(--success-green);
+        color: var(--success-green);
+    }
+    
+    .logged-in-message {
+        background: var(--light-gray);
+        padding: 16px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        text-align: center;
+        border: 2px solid var(--border-gray);
+    }
+    
+    .logged-in-message a {
+        color: var(--primary-orange);
+        text-decoration: none;
+        font-weight: 600;
+    }
+    
+    .logged-in-message a:hover {
+        text-decoration: underline;
     }
     
     .form-group {
@@ -170,6 +210,32 @@
     .submit-btn:active {
         transform: translateY(0);
     }
+
+    .form-links {
+        margin-top: 24px;
+        text-align: center;
+    }
+    
+    .forgot-password,
+    .signup-link {
+        margin: 8px 0;
+        color: var(--text-light);
+        font-size: 0.9rem;
+    }
+    
+    .forgot-password a,
+    .signup-link a {
+        color: var(--primary-orange);
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.3s ease;
+    }
+    
+    .forgot-password a:hover,
+    .signup-link a:hover {
+        color: var(--dark-orange);
+        text-decoration: underline;
+    }
     
     /* Responsive Design */
     @media (max-width: 768px) {
@@ -211,7 +277,7 @@
         <!-- Logo Section -->
         <div class="logo-section">
             <div class="logo-container">
-                <img src="{{ asset('img/PL.png') }}" alt="Company Logo">
+                <img src="{{ asset('img/SD logo.png') }}" alt="Company Logo">
             </div>
             <div class="welcome-text">
                 Welcome back! Please login to continue.
@@ -225,31 +291,58 @@
                 <p class="form-subtitle">Access your account</p>
             </div>
             
-            <form method="post" action="{{ path('app_login') }}">
+            {% if error %}
+                <div class="alert alert-danger">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+            {% endif %}
+
+            {% if app.user %}
+                <div class="logged-in-message">
+                    You are logged in as {{ app.user.userIdentifier }}, <a href="{{ path('app_logout') }}">Logout</a>
+                </div>
+            {% endif %}
+            
+            <form method="post">
                 <div class="form-group">
-                    <label for="username" class="form-label">Username</label>
+                    <label for="inputUsername" class="form-label">Username</label>
                     <input type="text" 
-                           id="username" 
-                           name="_username" 
+                           value="{{ last_username }}" 
+                           name="username" 
+                           id="inputUsername" 
                            class="form-input"
+                           autocomplete="username"
                            required 
                            autofocus
                            placeholder="Enter your username">
                 </div>
 
                 <div class="form-group">
-                    <label for="password" class="form-label">Password</label>
+                    <label for="inputPassword" class="form-label">Password</label>
                     <input type="password" 
-                           id="password" 
-                           name="_password" 
+                           name="password" 
+                           id="inputPassword" 
                            class="form-input"
+                           autocomplete="current-password"
                            required
                            placeholder="Enter your password">
                 </div>
 
+                <input type="hidden" 
+                       name="_csrf_token" 
+                       data-controller="csrf-protection" 
+                       value="{{ csrf_token('authenticate') }}">
+
                 <button type="submit" class="submit-btn">
                     Login
                 </button>
+                
+                <div class="form-links">
+                    <p class="forgot-password">
+                        Forgot <a href="#">Password</a>?
+                    </p>
+                    <p class="signup-link">
+                        Don't have an account? <a href="{{ path('app_register') }}">Register</a>
+                    </p>
+                </div>
             </form>
         </div>
     </div>
