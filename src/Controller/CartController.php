@@ -103,4 +103,114 @@ class CartController extends AbstractController
 
         return new JsonResponse(['success' => true, 'totalItems' => $total]);
     }
+
+    #[Route('/cart', name: 'app_cart', methods: ['GET'])]
+    public function view(Request $request, EntityManagerInterface $em): Response
+    {
+        $user = $this->getUser();
+        $items = [];
+        $total = 0;
+
+        if ($user) {
+            $cart = $em->getRepository(Cart::class)->findOneBy(['user' => $user]);
+            if ($cart) {
+                $items = $cart->getItems()->toArray();
+                $total = $cart->getTotalItems();
+            }
+        } else {
+            $session = $request->getSession();
+            $sessionCart = $session->get('cart', []);
+            if ($sessionCart) {
+                foreach ($sessionCart as $pid => $qty) {
+                    $product = $em->getRepository(Product::class)->find((int)$pid);
+                    if ($product) {
+                        $items[] = ['product' => $product, 'quantity' => $qty];
+                    }
+                }
+                $total = array_sum($sessionCart);
+            }
+        }
+
+        return $this->render('cart/index.html.twig', ['items' => $items, 'totalItems' => $total]);
+    }
+
+    #[Route('/cart/update', name: 'app_cart_update', methods: ['POST'])]
+    public function update(Request $request, EntityManagerInterface $em): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+        $productId = $data['id'] ?? null;
+        $qty = max(1, (int) ($data['qty'] ?? 1));
+
+        if (!$productId) {
+            return new JsonResponse(['success' => false, 'message' => 'Missing product id'], 400);
+        }
+
+        $user = $this->getUser();
+        if ($user) {
+            $cart = $em->getRepository(Cart::class)->findOneBy(['user' => $user]);
+            if (!$cart) {
+                return new JsonResponse(['success' => false, 'message' => 'Cart not found'], 404);
+            }
+
+            foreach ($cart->getItems() as $item) {
+                if ($item->getProduct()->getId() === (int)$productId) {
+                    $item->setQuantity($qty);
+                    $em->flush();
+                    return new JsonResponse(['success' => true, 'totalItems' => $cart->getTotalItems()]);
+                }
+            }
+
+            return new JsonResponse(['success' => false, 'message' => 'Item not found in cart'], 404);
+        }
+
+        $session = $request->getSession();
+        $sessionCart = $session->get('cart', []);
+        if (isset($sessionCart[$productId])) {
+            $sessionCart[$productId] = $qty;
+            $session->set('cart', $sessionCart);
+            return new JsonResponse(['success' => true, 'totalItems' => array_sum($sessionCart)]);
+        }
+
+        return new JsonResponse(['success' => false, 'message' => 'Item not found'], 404);
+    }
+
+    #[Route('/cart/remove', name: 'app_cart_remove', methods: ['POST'])]
+    public function remove(Request $request, EntityManagerInterface $em): JsonResponse
+    {
+        $data = json_decode($request->getContent(), true);
+        $productId = $data['id'] ?? null;
+
+        if (!$productId) {
+            return new JsonResponse(['success' => false, 'message' => 'Missing product id'], 400);
+        }
+
+        $user = $this->getUser();
+        if ($user) {
+            $cart = $em->getRepository(Cart::class)->findOneBy(['user' => $user]);
+            if (!$cart) {
+                return new JsonResponse(['success' => false, 'message' => 'Cart not found'], 404);
+            }
+
+            foreach ($cart->getItems() as $item) {
+                if ($item->getProduct()->getId() === (int)$productId) {
+                    $cart->removeItem($item);
+                    $em->remove($item);
+                    $em->flush();
+                    return new JsonResponse(['success' => true, 'totalItems' => $cart->getTotalItems()]);
+                }
+            }
+
+            return new JsonResponse(['success' => false, 'message' => 'Item not found'], 404);
+        }
+
+        $session = $request->getSession();
+        $sessionCart = $session->get('cart', []);
+        if (isset($sessionCart[$productId])) {
+            unset($sessionCart[$productId]);
+            $session->set('cart', $sessionCart);
+            return new JsonResponse(['success' => true, 'totalItems' => array_sum($sessionCart)]);
+        }
+
+        return new JsonResponse(['success' => false, 'message' => 'Item not found'], 404);
+    }
 }

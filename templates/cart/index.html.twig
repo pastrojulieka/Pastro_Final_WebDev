@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Shopping Cart{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&family=Lato:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .font-montserrat { font-family: 'Montserrat', sans-serif; }
+    .font-lato { font-family: 'Lato', sans-serif; }
+  </style>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-orange-50 via-gray-50 to-orange-200 py-8 px-4">
+  <div class="max-w-5xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+      <h1 class="text-4xl font-bold text-gray-800 font-montserrat mb-2">
+        <i class="fa-solid fa-shopping-cart text-orange-600 mr-3"></i>Shopping Cart
+      </h1>
+      <p class="text-gray-600 font-lato">Review and manage your items</p>
+    </div>
+
+    {% if items|length > 0 %}
+      <!-- Cart Items -->
+      <div class="bg-white rounded-2xl shadow-lg border-2 border-orange-100 p-6 mb-6">
+        <div class="space-y-4">
+          {% for item in items %}
+            <div class="flex gap-4 items-start p-4 bg-gray-50 rounded-lg border border-orange-100" data-product-id="{{ item.product.id if item.product else item.id }}">
+              
+              <!-- Product Image -->
+              <div class="w-24 h-24 rounded-lg bg-gradient-to-br from-orange-100 to-orange-50 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                {% if item.product.image %}
+                  <img src="{{ asset('img/' ~ item.product.image) }}" alt="{{ item.product.name }}" class="w-full h-full object-cover">
+                {% else %}
+                  <i class="fa-solid fa-box text-orange-300 text-3xl"></i>
+                {% endif %}
+              </div>
+
+              <!-- Product Info -->
+              <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-semibold text-gray-800 font-montserrat truncate">
+                  {{ item.product.name if item.product else 'Unknown Product' }}
+                </h3>
+                <p class="text-sm text-gray-600 font-lato mb-2">
+                  {{ item.product.description|slice(0, 80) ~ '...' if item.product and item.product.description else '' }}
+                </p>
+                <div class="flex items-center gap-2 text-sm text-gray-700">
+                  <i class="fa-solid fa-peso-sign text-orange-600"></i>
+                  <span class="font-semibold">₱{{ (item.product.price * item.quantity)|number_format(2, '.', ',') if item.product else 'N/A' }}</span>
+                  <span class="text-gray-500 mx-2">×</span>
+                  <span class="text-gray-600">{{ item.quantity }} item(s)</span>
+                </div>
+              </div>
+
+              <!-- Quantity & Actions -->
+              <div class="flex flex-col gap-3 items-end">
+                <div class="flex items-center gap-2">
+                  <button class="qty-dec px-3 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition" title="Decrease quantity">
+                    <i class="fa-solid fa-minus text-sm"></i>
+                  </button>
+                  <input type="number" class="qty-input w-12 text-center border-2 border-orange-200 rounded py-1 font-semibold" 
+                         value="{{ item.quantity }}" min="1" max="999">
+                  <button class="qty-inc px-3 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition" title="Increase quantity">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                  </button>
+                </div>
+                <button class="remove-btn px-4 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition font-semibold text-sm">
+                  <i class="fa-solid fa-trash-alt mr-1"></i>Remove
+                </button>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Totals & Checkout -->
+      <div class="bg-white rounded-2xl shadow-lg border-2 border-orange-100 p-6">
+        <div class="mb-6 pb-6 border-b-2 border-orange-100">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-gray-600 font-lato">Subtotal:</span>
+            <span class="text-xl font-semibold text-gray-800">₱{{ items|map(i => (i.product.price * i.quantity) if i.product else 0)|sum|number_format(2, '.', ',') }}</span>
+          </div>
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-gray-600 font-lato">Shipping:</span>
+            <span class="text-lg text-gray-700">FREE</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-gray-600 font-lato">Total Items:</span>
+            <span class="text-lg font-semibold text-orange-600" id="totalItems">{{ totalItems }}</span>
+          </div>
+        </div>
+
+        <div class="flex gap-3 flex-col sm:flex-row">
+          <a href="{{ path('app_user_dashboard') }}" class="flex-1 px-6 py-3 bg-white border-2 border-orange-500 text-orange-600 rounded-lg font-semibold hover:bg-orange-50 transition text-center">
+            <i class="fa-solid fa-arrow-left mr-2"></i>Continue Shopping
+          </a>
+          <button class="flex-1 px-6 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg font-semibold hover:shadow-lg transition">
+            <i class="fa-solid fa-credit-card mr-2"></i>Proceed to Checkout
+          </button>
+        </div>
+      </div>
+    {% else %}
+      <!-- Empty Cart -->
+      <div class="bg-white rounded-2xl shadow-lg border-2 border-orange-100 p-16 text-center">
+        <i class="fa-solid fa-cart-shopping text-8xl text-orange-200 mb-6"></i>
+        <h2 class="text-3xl font-bold text-gray-700 mb-3 font-montserrat">Your Cart is Empty</h2>
+        <p class="text-gray-500 mb-8 font-lato text-lg">Add some products to get started!</p>
+        <a href="{{ path('app_user_dashboard') }}" class="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg font-semibold hover:shadow-lg transition">
+          <i class="fa-solid fa-store"></i>Browse Products
+        </a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-product-id]').forEach(item => {
+      const pid = item.dataset.productId;
+      const qtyInput = item.querySelector('.qty-input');
+      const incBtn = item.querySelector('.qty-inc');
+      const decBtn = item.querySelector('.qty-dec');
+      const removeBtn = item.querySelector('.remove-btn');
+
+      incBtn?.addEventListener('click', () => {
+        qtyInput.value = Math.min(999, parseInt(qtyInput.value) + 1);
+      });
+
+      decBtn?.addEventListener('click', () => {
+        qtyInput.value = Math.max(1, parseInt(qtyInput.value) - 1);
+      });
+
+      qtyInput?.addEventListener('blur', async () => {
+        const newQty = Math.max(1, parseInt(qtyInput.value) || 1);
+        try {
+          const res = await fetch('{{ path('app_cart_update') }}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+            body: JSON.stringify({id: pid, qty: newQty})
+          });
+          const data = await res.json();
+          if (data.success) {
+            document.getElementById('totalItems').textContent = data.totalItems;
+            refreshCartBadge();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      });
+
+      removeBtn?.addEventListener('click', async () => {
+        if (!confirm('Remove this item?')) return;
+        try {
+          const res = await fetch('{{ path('app_cart_remove') }}', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+            body: JSON.stringify({id: pid})
+          });
+          const data = await res.json();
+          if (data.success) {
+            item.remove();
+            document.getElementById('totalItems').textContent = data.totalItems;
+            if (data.totalItems === 0) location.reload();
+            refreshCartBadge();
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      });
+    });
+  });
+
+  // Refresh badge from base template
+  function refreshCartBadge() {
+    const fn = window.refreshCartBadge;
+    if (fn && typeof fn === 'function') fn();
+  }
+</script>
+{% endblock %}
