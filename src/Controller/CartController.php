@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Product;
+use App\Entity\Cart;
+use App\Entity\CartItem;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,6 +31,44 @@ class CartController extends AbstractController
         }
 
         $session = $request->getSession();
+
+        // If user is authenticated, persist to DB cart
+        $user = $this->getUser();
+        if ($user) {
+            $cart = $em->getRepository(Cart::class)->findOneBy(['user' => $user]);
+            if (!$cart) {
+                $cart = new Cart();
+                $cart->setUser($user);
+                $em->persist($cart);
+            }
+
+            // find existing item
+            $existing = null;
+            foreach ($cart->getItems() as $it) {
+                if ($it->getProduct()->getId() === (int) $productId) {
+                    $existing = $it;
+                    break;
+                }
+            }
+
+            if ($existing) {
+                $existing->setQuantity($existing->getQuantity() + $qty);
+            } else {
+                $item = new CartItem();
+                $item->setProduct($product);
+                $item->setQuantity($qty);
+                $cart->addItem($item);
+                $em->persist($item);
+            }
+
+            $em->flush();
+
+            $totalItems = $cart->getTotalItems();
+
+            return new JsonResponse(['success' => true, 'totalItems' => $totalItems]);
+        }
+
+        // Guest: session cart
         $cart = $session->get('cart', []);
 
         if (isset($cart[$productId])) {

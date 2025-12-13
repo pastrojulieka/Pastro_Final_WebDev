@@ -6,6 +6,9 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Doctrine\ORM\EntityManagerInterface;
+use App\Entity\Cart;
+use App\Entity\CartItem;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Http\Authenticator\AbstractLoginFormAuthenticator;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
@@ -21,7 +24,7 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
 
     public const LOGIN_ROUTE = 'app_login';
 
-    public function __construct(private UrlGeneratorInterface $urlGenerator)
+    public function __construct(private UrlGeneratorInterface $urlGenerator, private EntityManagerInterface $em)
     {
     }
 
@@ -44,6 +47,44 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
+        // merge session cart into DB cart if any
+        $session = $request->getSession();
+        $sessionCart = $session->get('cart', []);
+        $user = $token->getUser();
+        if ($user && is_array($sessionCart) && count($sessionCart) > 0) {
+            $cart = $this->em->getRepository(Cart::class)->findOneBy(['user' => $user]);
+            if (!$cart) {
+                $cart = new Cart();
+                $cart->setUser($user);
+                $this->em->persist($cart);
+            }
+
+            foreach ($sessionCart as $pid => $qty) {
+                $pid = (int) $pid;
+                $found = null;
+                foreach ($cart->getItems() as $it) {
+                    if ($it->getProduct()->getId() === $pid) {
+                        $found = $it;
+                        break;
+                    }
+                }
+                if ($found) {
+                    $found->setQuantity($found->getQuantity() + (int)$qty);
+                } else {
+                    $product = $this->em->getRepository(\App\Entity\Product::class)->find($pid);
+                    if ($product) {
+                        $item = new CartItem();
+                        $item->setProduct($product);
+                        $item->setQuantity((int)$qty);
+                        $cart->addItem($item);
+                        $this->em->persist($item);
+                    }
+                }
+            }
+            $this->em->flush();
+            $session->remove('cart');
+        }
+
         if ($targetPath = $this->getTargetPath($request->getSession(), $firewallName)) {
             return new RedirectResponse($targetPath);
         }
