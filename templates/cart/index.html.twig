@@ -31,7 +31,7 @@
       <div class="bg-white rounded-2xl shadow-lg border-2 border-orange-100 p-6 mb-6">
         <div class="space-y-4">
           {% for item in items %}
-            <div class="flex gap-4 items-start p-4 bg-gray-50 rounded-lg border border-orange-100" data-product-id="{{ item.product.id if item.product else item.id }}">
+            <div class="flex gap-4 items-start p-4 bg-gray-50 rounded-lg border border-orange-100" data-product-id="{{ item.product ? item.product.id : item.id }}">
               
               <!-- Product Image -->
               <div class="w-24 h-24 rounded-lg bg-gradient-to-br from-orange-100 to-orange-50 flex items-center justify-center flex-shrink-0 overflow-hidden">
@@ -45,14 +45,14 @@
               <!-- Product Info -->
               <div class="flex-1 min-w-0">
                 <h3 class="text-lg font-semibold text-gray-800 font-montserrat truncate">
-                  {{ item.product.name if item.product else 'Unknown Product' }}
+                  {{ item.product ? item.product.name : 'Unknown Product' }}
                 </h3>
                 <p class="text-sm text-gray-600 font-lato mb-2">
-                  {{ item.product.description|slice(0, 80) ~ '...' if item.product and item.product.description else '' }}
+                  {{ (item.product and item.product.description) ? (item.product.description|slice(0, 80) ~ '...') : '' }}
                 </p>
                 <div class="flex items-center gap-2 text-sm text-gray-700">
                   <i class="fa-solid fa-peso-sign text-orange-600"></i>
-                  <span class="font-semibold">₱{{ (item.product.price * item.quantity)|number_format(2, '.', ',') if item.product else 'N/A' }}</span>
+                  <span class="font-semibold">₱{{ item.product ? (item.product.price * item.quantity)|number_format(2, '.', ',') : 'N/A' }}</span>
                   <span class="text-gray-500 mx-2">×</span>
                   <span class="text-gray-600">{{ item.quantity }} item(s)</span>
                 </div>
@@ -81,10 +81,17 @@
 
       <!-- Totals & Checkout -->
       <div class="bg-white rounded-2xl shadow-lg border-2 border-orange-100 p-6">
+        {# compute subtotal in Twig to avoid complex inline expressions #}
+        {% set subtotal = 0 %}
+        {% for i in items %}
+          {% if i.product %}
+            {% set subtotal = subtotal + (i.product.price * i.quantity) %}
+          {% endif %}
+        {% endfor %}
         <div class="mb-6 pb-6 border-b-2 border-orange-100">
           <div class="flex justify-between items-center mb-2">
             <span class="text-gray-600 font-lato">Subtotal:</span>
-            <span class="text-xl font-semibold text-gray-800">₱{{ items|map(i => (i.product.price * i.quantity) if i.product else 0)|sum|number_format(2, '.', ',') }}</span>
+            <span class="text-xl font-semibold text-gray-800">₱{{ subtotal|number_format(2, '.', ',') }}</span>
           </div>
           <div class="flex justify-between items-center mb-2">
             <span class="text-gray-600 font-lato">Shipping:</span>
