@@ -103,16 +103,21 @@
           <div class="flex items-center gap-3">
             <img src="{{ asset('img/Bed.png') }}" alt="avatar" class="w-10 h-10 rounded-full border-2 border-orange-400 object-cover shadow-md" />
             <div class="hidden sm:block text-sm">
-              <div class="font-semibold text-gray-800 font-lato">{{ app.user.username }}</div>
-              <div class="text-xs text-gray-500 font-lato">
-                {% if is_granted('ROLE_ADMIN') %}
-                  Admin
-                {% elseif is_granted('ROLE_STAFF') %}
-                  Staff
-                {% else %}
-                  User
-                {% endif %}
-              </div>
+              {% if app.user %}
+                <div class="font-semibold text-gray-800 font-lato">{{ app.user.username }}</div>
+                <div class="text-xs text-gray-500 font-lato">
+                  {% if is_granted('ROLE_ADMIN') %}
+                    Admin
+                  {% elseif is_granted('ROLE_STAFF') %}
+                    Staff
+                  {% else %}
+                    User
+                  {% endif %}
+                </div>
+              {% else %}
+                <div class="font-semibold text-gray-800 font-lato">Guest</div>
+                <div class="text-xs text-gray-500 font-lato">Public User</div>
+              {% endif %}
             </div>
           </div>
         </div>

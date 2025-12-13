@@ -34,7 +34,7 @@ class Product
     private ?string $color = null;
 
     #[ORM\Column(type: 'integer')]
-    private ?int $quantity = null;
+    private ?int $quantity = 0;
 
     #[ORM\ManyToMany(targetEntity: Category::class, inversedBy: 'products')]
     #[ORM\JoinTable(name: 'product_category')]
@@ -132,7 +132,7 @@ class Product
 
     public function setQuantity(int $quantity): static
     {
-        $this->quantity = $quantity;
+        $this->quantity = $quantity ?? 0;
         return $this;
     }
 
