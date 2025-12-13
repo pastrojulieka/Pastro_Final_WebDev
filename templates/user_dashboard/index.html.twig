@@ -62,6 +62,14 @@
 {% block body %}
 <body class="bg-gradient-to-br from-orange-50 via-white to-orange-100 min-h-screen font-lato">
   
+  {# Global cart badge (only on shopping pages) #}
+  <div id="globalCartBadge" style="position:fixed;top:12px;right:12px;z-index:1100;display:flex;align-items:center;gap:8px;">
+    <a href="{{ path('app_cart') }}" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;">
+      <i class="fa-solid fa-shopping-cart" style="font-size:18px;color:#ff6b35"></i>
+      <span id="cartBadge" style="min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:#ff6b35;color:#fff;border-radius:999px;padding:0 6px;font-size:12px;font-weight:600;">0</span>
+    </a>
+  </div>
+  
   <!-- NAVBAR -->
   <nav class="bg-white shadow-lg border-b-2 border-orange-100 sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-6 py-4">
@@ -283,6 +291,22 @@
   </footer>
 
   <script>
+    // Fetch cart count on page load
+    async function refreshCartBadge() {
+      try {
+        const res = await fetch('{{ path('app_cart_count') }}');
+        const data = await res.json();
+        if (data.success && data.totalItems !== undefined) {
+          const cartBadge = document.querySelector('#cartBadge');
+          if (cartBadge) {
+            cartBadge.textContent = data.totalItems;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to fetch cart count:', e);
+      }
+    }
+
     // Add to cart handler
     async function addToCart(productId, qty = 1) {
       try {
@@ -305,22 +329,33 @@
         console.error('Add to cart failed', data);
         return false;
       } catch (e) {
-        console.error(e);
+        console.error('Add to cart error:', e);
         return false;
       }
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+      // Refresh cart badge on load
+      refreshCartBadge();
+
+      // Wire up add to cart buttons
+      const buttons = document.querySelectorAll('.add-to-cart-btn');
+      buttons.forEach(btn => {
         btn.addEventListener('click', async (e) => {
           e.preventDefault();
-          const id = btn.dataset.productId;
+          const productId = btn.dataset.productId;
+          if (!productId) {
+            console.error('Product ID not found on button');
+            return;
+          }
           btn.disabled = true;
-          const ok = await addToCart(id);
+          const ok = await addToCart(productId);
           btn.disabled = false;
           if (ok) {
             btn.classList.add('ring', 'ring-2', 'ring-orange-300');
             setTimeout(() => btn.classList.remove('ring','ring-2','ring-orange-300'), 800);
+          } else {
+            alert('Failed to add to cart. Please try again.');
           }
         });
       });
@@ -331,7 +366,7 @@
     const emptyState = document.getElementById('emptyState');
     const productCount = document.getElementById('productCount');
     
-    if (productGrid) {
+    if (searchInput && productGrid) {
       const productCards = productGrid.querySelectorAll('.product-card');
       const filterBadges = document.querySelectorAll('.filter-badge');
       

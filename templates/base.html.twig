@@ -99,13 +99,6 @@
         {% endblock %}
     </head>
     <body>
-        {# Global cart badge (updates via JS) #}
-        <div id="globalCartBadge" style="position:fixed;top:12px;right:12px;z-index:1100;display:flex;align-items:center;gap:8px;">
-            <a href="{{ path('app_user_dashboard') }}" style="display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;">
-                <i class="fa-solid fa-shopping-cart" style="font-size:18px;color:#ff6b35"></i>
-                <span id="cartBadge" style="min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:#ff6b35;color:#fff;border-radius:999px;padding:0 6px;font-size:12px;font-weight:600;">0</span>
-            </a>
-        </div>
         {% block body %}{% endblock %}
         
         <script>
