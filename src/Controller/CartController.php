@@ -83,4 +83,24 @@ class CartController extends AbstractController
 
         return new JsonResponse(['success' => true, 'totalItems' => $totalItems]);
     }
+
+    #[Route('/cart/count', name: 'app_cart_count', methods: ['GET'])]
+    public function count(Request $request, EntityManagerInterface $em): JsonResponse
+    {
+        $user = $this->getUser();
+        $total = 0;
+
+        if ($user) {
+            $cart = $em->getRepository(Cart::class)->findOneBy(['user' => $user]);
+            if ($cart) {
+                $total = $cart->getTotalItems();
+            }
+        } else {
+            $session = $request->getSession();
+            $sessionCart = $session->get('cart', []);
+            $total = array_sum($sessionCart);
+        }
+
+        return new JsonResponse(['success' => true, 'totalItems' => $total]);
+    }
 }
