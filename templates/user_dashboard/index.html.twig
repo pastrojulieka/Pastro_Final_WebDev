@@ -353,95 +353,96 @@
           }
         });
       });
-    });
 
-    const searchInput = document.getElementById('searchInput');
-    const productGrid = document.getElementById('productGrid');
-    const emptyState = document.getElementById('emptyState');
-    const productCount = document.getElementById('productCount');
-    
-    if (searchInput && productGrid) {
-      const productCards = productGrid.querySelectorAll('.product-card');
-      const filterBadges = document.querySelectorAll('.filter-badge');
+      // Search and filter logic
+      const searchInput = document.getElementById('searchInput');
+      const productGrid = document.getElementById('productGrid');
+      const emptyState = document.getElementById('emptyState');
+      const productCount = document.getElementById('productCount');
       
-      function updateProductCount() {
-        const visibleCards = Array.from(productCards).filter(card => !card.classList.contains('hidden'));
-        productCount.textContent = visibleCards.length;
+      if (searchInput && productGrid) {
+        const productCards = productGrid.querySelectorAll('.product-card');
+        const filterBadges = document.querySelectorAll('.filter-badge');
         
-        if (visibleCards.length === 0) {
-          productGrid.classList.add('hidden');
-          emptyState.classList.remove('hidden');
-        } else {
-          productGrid.classList.remove('hidden');
-          emptyState.classList.add('hidden');
-        }
-      }
-      
-      function applySort(filter) {
-        const cardsArray = Array.from(productCards);
-        
-        if (filter === 'price-low') {
-          cardsArray.sort((a, b) => parseFloat(a.dataset.price) - parseFloat(b.dataset.price));
-        } else if (filter === 'price-high') {
-          cardsArray.sort((a, b) => parseFloat(b.dataset.price) - parseFloat(a.dataset.price));
-        } else if (filter === 'name-az') {
-          cardsArray.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name));
-        } else if (filter === 'name-za') {
-          cardsArray.sort((a, b) => b.dataset.name.localeCompare(a.dataset.name));
+        function updateProductCount() {
+          const visibleCards = Array.from(productCards).filter(card => !card.classList.contains('hidden'));
+          productCount.textContent = visibleCards.length;
+          
+          if (visibleCards.length === 0) {
+            productGrid.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+          } else {
+            productGrid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+          }
         }
         
-        cardsArray.forEach(card => productGrid.appendChild(card));
-      }
-      
-      // Search functionality
-      searchInput.addEventListener('input', (e) => {
-        const searchTerm = e.target.value.toLowerCase();
-        
-        productCards.forEach(card => {
-          const name = card.dataset.name;
-          const material = card.dataset.material;
-          const color = card.dataset.color;
-          const description = card.dataset.description;
+        function applySort(filter) {
+          const cardsArray = Array.from(productCards);
           
-          const matches = name.includes(searchTerm) || 
-                         material.includes(searchTerm) || 
-                         color.includes(searchTerm) || 
-                         description.includes(searchTerm);
-          
-          card.classList.toggle('hidden', !matches);
-        });
-        
-        updateProductCount();
-      });
-      
-      // Filter functionality
-      filterBadges.forEach(badge => {
-        badge.addEventListener('click', () => {
-          // Update active state
-          filterBadges.forEach(b => {
-            b.classList.remove('active', 'bg-gradient-to-r', 'from-orange-500', 'to-orange-600', 'text-white');
-            b.classList.add('bg-white', 'border-2', 'border-orange-200', 'text-orange-700');
-          });
-          
-          badge.classList.add('active', 'bg-gradient-to-r', 'from-orange-500', 'to-orange-600', 'text-white');
-          badge.classList.remove('bg-white', 'border-2', 'border-orange-200', 'text-orange-700');
-          
-          const filter = badge.dataset.filter;
-          
-          // Show all cards
-          productCards.forEach(card => card.classList.remove('hidden'));
-          
-          // Apply sorting
-          if (filter !== 'all') {
-            applySort(filter);
+          if (filter === 'price-low') {
+            cardsArray.sort((a, b) => parseFloat(a.dataset.price) - parseFloat(b.dataset.price));
+          } else if (filter === 'price-high') {
+            cardsArray.sort((a, b) => parseFloat(b.dataset.price) - parseFloat(a.dataset.price));
+          } else if (filter === 'name-az') {
+            cardsArray.sort((a, b) => a.dataset.name.localeCompare(b.dataset.name));
+          } else if (filter === 'name-za') {
+            cardsArray.sort((a, b) => b.dataset.name.localeCompare(a.dataset.name));
           }
           
-          // Clear search
-          searchInput.value = '';
+          cardsArray.forEach(card => productGrid.appendChild(card));
+        }
+        
+        // Search functionality
+        searchInput.addEventListener('input', (e) => {
+          const searchTerm = e.target.value.toLowerCase();
+          
+          productCards.forEach(card => {
+            const name = card.dataset.name;
+            const material = card.dataset.material;
+            const color = card.dataset.color;
+            const description = card.dataset.description;
+            
+            const matches = name.includes(searchTerm) || 
+                           material.includes(searchTerm) || 
+                           color.includes(searchTerm) || 
+                           description.includes(searchTerm);
+            
+            card.classList.toggle('hidden', !matches);
+          });
+          
           updateProductCount();
         });
-      });
-    }
+        
+        // Filter functionality
+        filterBadges.forEach(badge => {
+          badge.addEventListener('click', () => {
+            // Update active state
+            filterBadges.forEach(b => {
+              b.classList.remove('active', 'bg-gradient-to-r', 'from-orange-500', 'to-orange-600', 'text-white');
+              b.classList.add('bg-white', 'border-2', 'border-orange-200', 'text-orange-700');
+            });
+            
+            badge.classList.add('active', 'bg-gradient-to-r', 'from-orange-500', 'to-orange-600', 'text-white');
+            badge.classList.remove('bg-white', 'border-2', 'border-orange-200', 'text-orange-700');
+            
+            const filter = badge.dataset.filter;
+            
+            // Show all cards
+            productCards.forEach(card => card.classList.remove('hidden'));
+            
+            // Apply sorting
+            if (filter !== 'all') {
+              applySort(filter);
+            }
+            
+            // Clear search
+            searchInput.value = '';
+            updateProductCount();
+          });
+        });
+      }
+    });
   </script>
 </body>
 {% endblock %}
