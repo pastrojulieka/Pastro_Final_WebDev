@@ -52,20 +52,20 @@
                 </p>
                 <div class="flex items-center gap-2 text-sm text-gray-700">
                   <i class="fa-solid fa-peso-sign text-orange-600"></i>
-                  <span class="font-semibold">₱{{ item.product ? (item.product.price * item.quantity)|number_format(2, '.', ',') : 'N/A' }}</span>
+                  <span class="font-semibold item-subtotal">₱{{ item.product ? (item.product.price * item.quantity)|number_format(2, '.', ',') : 'N/A' }}</span>
                   <span class="text-gray-500 mx-2">×</span>
-                  <span class="text-gray-600">{{ item.quantity }} item(s)</span>
+                  <span class="text-gray-600"><span class="item-qty">{{ item.quantity }}</span> item(s)</span>
                 </div>
               </div>
 
               <!-- Quantity & Actions -->
               <div class="flex flex-col gap-3 items-end">
                 <div class="flex items-center gap-2">
-                  <button class="qty-dec px-3 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition" title="Decrease quantity">
+                  <button class="qty-dec px-3 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition disabled:opacity-50 disabled:cursor-not-allowed" title="Decrease quantity">
                     <i class="fa-solid fa-minus text-sm"></i>
                   </button>
                   <input type="number" class="qty-input w-12 text-center border-2 border-orange-200 rounded py-1 font-semibold" 
-                         value="{{ item.quantity }}" min="1" max="999">
+                         value="{{ item.quantity }}" min="1" max="999" readonly>
                   <button class="qty-inc px-3 py-1 bg-orange-100 text-orange-600 rounded hover:bg-orange-200 transition" title="Increase quantity">
                     <i class="fa-solid fa-plus text-sm"></i>
                   </button>
@@ -91,7 +91,7 @@
         <div class="mb-6 pb-6 border-b-2 border-orange-100">
           <div class="flex justify-between items-center mb-2">
             <span class="text-gray-600 font-lato">Subtotal:</span>
-            <span class="text-xl font-semibold text-gray-800">₱{{ subtotal|number_format(2, '.', ',') }}</span>
+            <span class="text-xl font-semibold text-gray-800" id="subtotalAmount">₱{{ subtotal|number_format(2, '.', ',') }}</span>
           </div>
           <div class="flex justify-between items-center mb-2">
             <span class="text-gray-600 font-lato">Shipping:</span>
@@ -127,7 +127,48 @@
 </div>
 
 <script>
-  // Fetch cart count on page load
+  // Store product prices for calculation
+  const productPrices = {};
+  {% for item in items %}
+    {% if item.product %}
+      productPrices[{{ item.product.id }}] = {{ item.product.price }};
+    {% endif %}
+  {% endfor %}
+
+  // Update subtotal calculation
+  function updateSubtotal() {
+    let subtotal = 0;
+    document.querySelectorAll('[data-product-id]').forEach(item => {
+      const pid = parseInt(item.dataset.productId);
+      const qty = parseInt(item.querySelector('.qty-input').value);
+      if (productPrices[pid]) {
+        subtotal += productPrices[pid] * qty;
+      }
+    });
+    document.getElementById('subtotalAmount').textContent = '₱' + subtotal.toLocaleString('en-PH', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  // Update item subtotal
+  function updateItemSubtotal(item) {
+    const pid = parseInt(item.dataset.productId);
+    const qty = parseInt(item.querySelector('.qty-input').value);
+    const subtotalEl = item.querySelector('.item-subtotal');
+    const qtyDisplayEl = item.querySelector('.item-qty');
+    
+    if (productPrices[pid]) {
+      const itemTotal = productPrices[pid] * qty;
+      subtotalEl.textContent = '₱' + itemTotal.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      qtyDisplayEl.textContent = qty;
+    }
+  }
+
+  // Refresh cart count badge
   async function refreshCartBadge() {
     try {
       const res = await fetch('{{ path('app_cart_count') }}');
@@ -143,10 +184,39 @@
     }
   }
 
+  // Update quantity on server
+  async function updateQuantity(pid, newQty, item) {
+    try {
+      const res = await fetch('{{ path('app_cart_update') }}', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ id: pid, qty: newQty })
+      });
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        document.getElementById('totalItems').textContent = data.totalItems;
+        updateItemSubtotal(item);
+        updateSubtotal();
+        await refreshCartBadge();
+      } else {
+        alert('Failed to update quantity: ' + (data.message || 'Unknown error'));
+      }
+    } catch (e) {
+      console.error('Error updating quantity:', e);
+      alert('Failed to update quantity. Please try again.');
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     // Refresh cart badge on load
     refreshCartBadge();
 
+    // Handle cart items
     document.querySelectorAll('[data-product-id]').forEach(item => {
       const pid = item.dataset.productId;
       const qtyInput = item.querySelector('.qty-input');
@@ -154,58 +224,89 @@
       const decBtn = item.querySelector('.qty-dec');
       const removeBtn = item.querySelector('.remove-btn');
 
-      incBtn?.addEventListener('click', () => {
-        qtyInput.value = Math.min(999, parseInt(qtyInput.value) + 1);
+      // Update decrease button state
+      const updateDecButtonState = () => {
+        const currentQty = parseInt(qtyInput.value);
+        decBtn.disabled = currentQty <= 1;
+      };
+
+      // Increase quantity
+      incBtn?.addEventListener('click', async () => {
+        const currentQty = parseInt(qtyInput.value);
+        const newQty = Math.min(999, currentQty + 1);
+        qtyInput.value = newQty;
+        updateDecButtonState();
+        await updateQuantity(pid, newQty, item);
       });
 
-      decBtn?.addEventListener('click', () => {
-        qtyInput.value = Math.max(1, parseInt(qtyInput.value) - 1);
-      });
-
-      qtyInput?.addEventListener('blur', async () => {
-        const newQty = Math.max(1, parseInt(qtyInput.value) || 1);
-        try {
-          const res = await fetch('{{ path('app_cart_update') }}', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-            body: JSON.stringify({id: pid, qty: newQty})
-          });
-          const data = await res.json();
-          if (data.success) {
-            document.getElementById('totalItems').textContent = data.totalItems;
-            refreshCartBadge();
-          }
-        } catch (e) {
-          console.error(e);
+      // Decrease quantity
+      decBtn?.addEventListener('click', async () => {
+        const currentQty = parseInt(qtyInput.value);
+        if (currentQty > 1) {
+          const newQty = currentQty - 1;
+          qtyInput.value = newQty;
+          updateDecButtonState();
+          await updateQuantity(pid, newQty, item);
         }
       });
 
+      // Manual input change (blur event)
+      qtyInput?.addEventListener('blur', async () => {
+        let newQty = parseInt(qtyInput.value) || 1;
+        newQty = Math.max(1, Math.min(999, newQty));
+        qtyInput.value = newQty;
+        updateDecButtonState();
+        await updateQuantity(pid, newQty, item);
+      });
+
+      // Remove item
       removeBtn?.addEventListener('click', async () => {
-        if (!confirm('Remove this item?')) return;
+        if (!confirm('Are you sure you want to remove this item from your cart?')) {
+          return;
+        }
+        
         try {
           const res = await fetch('{{ path('app_cart_remove') }}', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-            body: JSON.stringify({id: pid})
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ id: pid })
           });
+          
           const data = await res.json();
+          
           if (data.success) {
-            item.remove();
-            document.getElementById('totalItems').textContent = data.totalItems;
-            if (data.totalItems === 0) location.reload();
-            refreshCartBadge();
+            // Remove item with animation
+            item.style.transition = 'opacity 0.3s, transform 0.3s';
+            item.style.opacity = '0';
+            item.style.transform = 'translateX(-20px)';
+            
+            setTimeout(() => {
+              item.remove();
+              document.getElementById('totalItems').textContent = data.totalItems;
+              updateSubtotal();
+              
+              // Reload page if cart is empty
+              if (data.totalItems === 0) {
+                location.reload();
+              }
+            }, 300);
+            
+            await refreshCartBadge();
+          } else {
+            alert('Failed to remove item: ' + (data.message || 'Unknown error'));
           }
         } catch (e) {
-          console.error(e);
+          console.error('Error removing item:', e);
+          alert('Failed to remove item. Please try again.');
         }
       });
+
+      // Initialize button state
+      updateDecButtonState();
     });
   });
-
-  // Refresh badge from base template
-  function refreshCartBadge() {
-    const fn = window.refreshCartBadge;
-    if (fn && typeof fn === 'function') fn();
-  }
 </script>
 {% endblock %}
