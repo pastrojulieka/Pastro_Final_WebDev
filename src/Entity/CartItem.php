@@ -4,6 +4,9 @@ namespace App\Entity;
 
 use App\Repository\CartItemRepository;
 use Doctrine\ORM\Mapping as ORM;
+use apiplatform\metadata\ApiResource;
+
+#[ApiResource]
 
 #[ORM\Entity(repositoryClass: CartItemRepository::class)]
 class CartItem

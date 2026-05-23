@@ -64,46 +64,7 @@
   
   
   
-  <!-- NAVBAR -->
-  <nav class="bg-white shadow-lg border-b-2 border-orange-100 sticky top-0 z-50">
-    <div class="max-w-7xl mx-auto px-6 py-4">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-4">
-          <img src="{{ asset('img/PL.png') }}" alt="Logo" class="h-12">
-        </div>
-        
-        <div class="flex items-center gap-4">
-          <a href="{{ path('app_home') }}" class="hidden md:flex items-center gap-2 px-4 py-2 text-orange-600 hover:bg-orange-50 rounded-lg transition font-lato font-medium">
-            <i class="fa-solid fa-house"></i>
-            <span>Home</span>
-          </a>
-          <a href="{{ path('app_about') }}" class="hidden md:flex items-center gap-2 px-4 py-2 text-orange-600 hover:bg-orange-50 rounded-lg transition font-lato font-medium">
-            <i class="fa-solid fa-info-circle"></i>
-            <span>About Us</span>
-          </a>
-          <a href="{{ path('app_user_dashboard') }}" class="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-lg shadow-md transition font-lato font-semibold">
-            <i class="fa-solid fa-box"></i>
-            <span>Products</span>
-          </a>
-          <a href="{{ path('app_contact') }}" class="hidden md:flex items-center gap-2 px-4 py-2 text-orange-600 hover:bg-orange-50 rounded-lg transition font-lato font-medium">
-            <i class="fa-solid fa-envelope"></i>
-            <span>Contact Us</span>
-          </a>
-          
-          <div class="flex items-center gap-2 px-4 py-2 bg-orange-50 rounded-full">
-            <div class="w-8 h-8 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center text-white font-bold text-sm">
-              {{ app.user.username|slice(0, 1)|upper }}
-            </div>
-            <span class="hidden sm:inline text-sm font-semibold text-gray-800">{{ app.user.username }}</span>
-          </div>
-          
-          <a href="{{ path('app_logout') }}" class="px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-semibold rounded-lg hover:shadow-lg transition">
-            <i class="fa-solid fa-right-from-bracket"></i>
-          </a>
-        </div>
-      </div>
-    </div>
-  </nav>
+  {% include 'public/_navigation.html.twig' %}
 
   <!-- MAIN CONTENT -->
   <main class="max-w-7xl mx-auto px-6 py-8">
@@ -126,9 +87,9 @@
             <i class="fa-solid fa-heart text-orange-500 mr-2"></i>
             Wishlist <span class="ml-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-xs">0</span>
           </button>
-          <a href="{{ path('app_cart') }}" class="px-4 py-2 bg-white border-2 border-orange-200 rounded-lg hover:bg-orange-50 transition font-lato font-medium inline-flex items-center gap-2">
+          <a href="{{ app.user ? path('app_cart') : path('app_login') }}" class="px-4 py-2 bg-white border-2 border-orange-200 rounded-lg hover:bg-orange-50 transition font-lato font-medium inline-flex items-center gap-2">
             <i class="fa-solid fa-shopping-cart text-orange-500 mr-2"></i>
-            Cart <span id="cartBadge" class="ml-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-xs">0</span>
+            {{ app.user ? 'Cart' : 'Login to view cart' }} <span id="cartBadge" class="ml-1 px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full text-xs">0</span>
           </a>
         </div>
       </div>
@@ -240,9 +201,15 @@
                   <i class="fa-solid fa-eye"></i>
                   <span>View Details</span>
                 </a>
-                <button class="px-4 py-3 bg-orange-100 text-orange-600 rounded-xl hover:bg-orange-200 transition add-to-cart-btn" data-product-id="{{ product.id }}">
-                  <i class="fa-solid fa-cart-plus text-lg"></i>
-                </button>
+                {% if app.user %}
+                  <button class="px-4 py-3 bg-orange-100 text-orange-600 rounded-xl hover:bg-orange-200 transition add-to-cart-btn" data-product-id="{{ product.id }}">
+                    <i class="fa-solid fa-cart-plus text-lg"></i>
+                  </button>
+                {% else %}
+                  <a href="{{ path('app_login') }}" class="px-4 py-3 bg-orange-100 text-orange-600 rounded-xl hover:bg-orange-200 transition inline-flex items-center justify-center" title="Login to add to cart">
+                    <i class="fa-solid fa-right-to-bracket text-lg"></i>
+                  </a>
+                {% endif %}
               </div>
             </div>
           </div>
@@ -278,7 +245,11 @@
           © 2025 <span class="text-orange-600 font-bold font-montserrat">Your Company</span>. All rights reserved.
         </p>
         <p class="text-sm text-gray-500 font-lato">
-          Browsing as: <strong class="text-orange-600">{{ app.user.username }}</strong>
+          {% if app.user %}
+            Browsing as: <strong class="text-orange-600">{{ app.user.email }}</strong>
+          {% else %}
+            Browsing as: <strong class="text-orange-600">Guest</strong>
+          {% endif %}
         </p>
       </div>
     </div>
@@ -332,27 +303,29 @@
       // Refresh cart badge on load
       refreshCartBadge();
 
-      // Wire up add to cart buttons
-      const buttons = document.querySelectorAll('.add-to-cart-btn');
-      buttons.forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          const productId = btn.dataset.productId;
-          if (!productId) {
-            console.error('Product ID not found on button');
-            return;
-          }
-          btn.disabled = true;
-          const ok = await addToCart(productId);
-          btn.disabled = false;
-          if (ok) {
-            btn.classList.add('ring', 'ring-2', 'ring-orange-300');
-            setTimeout(() => btn.classList.remove('ring','ring-2','ring-orange-300'), 800);
-          } else {
-            alert('Failed to add to cart. Please try again.');
-          }
+      {% if app.user %}
+        // Wire up add to cart buttons (authenticated users only)
+        const buttons = document.querySelectorAll('.add-to-cart-btn');
+        buttons.forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const productId = btn.dataset.productId;
+            if (!productId) {
+              console.error('Product ID not found on button');
+              return;
+            }
+            btn.disabled = true;
+            const ok = await addToCart(productId);
+            btn.disabled = false;
+            if (ok) {
+              btn.classList.add('ring', 'ring-2', 'ring-orange-300');
+              setTimeout(() => btn.classList.remove('ring','ring-2','ring-orange-300'), 800);
+            } else {
+              alert('Failed to add to cart. Please try again.');
+            }
+          });
         });
-      });
+      {% endif %}
 
       // Search and filter logic
       const searchInput = document.getElementById('searchInput');

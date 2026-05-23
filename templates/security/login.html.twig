@@ -303,16 +303,16 @@
             
             <form method="post">
                 <div class="form-group">
-                    <label for="inputUsername" class="form-label">Username</label>
-                    <input type="text" 
+                    <label for="inputEmail" class="form-label">Email</label>
+                    <input type="email" 
                            value="{{ last_username }}" 
-                           name="username" 
-                           id="inputUsername" 
+                           name="email" 
+                           id="inputEmail" 
                            class="form-input"
-                           autocomplete="username"
+                           autocomplete="email"
                            required 
                            autofocus
-                           placeholder="Enter your username">
+                           placeholder="Enter your email">
                 </div>
 
                 <div class="form-group">
@@ -334,6 +334,68 @@
                 <button type="submit" class="submit-btn">
                     Login
                 </button>
+
+                {% if googleClientId %}
+                    <div class="mt-6" style="margin-top: 20px; text-align: center;">
+                        <p class="form-subtitle" style="margin-bottom: 12px;">
+                            Staff sign in with Google
+                        </p>
+                        <div id="googleSignInButton"></div>
+                    </div>
+
+                    <script src="https://accounts.google.com/gsi/client" defer></script>
+                    <script>
+                        document.addEventListener('DOMContentLoaded', function () {
+                            var verifyUrl = '{{ path('app_staff_google_verify') }}';
+                            var clientId = '{{ googleClientId }}';
+
+                            function initGoogle() {
+                                if (!window.google || !google.accounts || !google.accounts.id) {
+                                    setTimeout(initGoogle, 200);
+                                    return;
+                                }
+
+                                google.accounts.id.initialize({
+                                    client_id: clientId,
+                                    callback: function (response) {
+                                        var id_token = response && response.credential ? response.credential : null;
+                                        if (!id_token) {
+                                            alert('Google login failed. Missing id_token.');
+                                            return;
+                                        }
+
+                                        fetch(verifyUrl, {
+                                            method: 'POST',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            credentials: 'same-origin',
+                                            body: JSON.stringify({ id_token: id_token })
+                                        })
+                                            .then(function (r) { return r.json(); })
+                                            .then(function (data) {
+                                                if (data && data.success && data.redirectUrl) {
+                                                    window.location.href = data.redirectUrl;
+                                                    return;
+                                                }
+
+                                                var msg = data && data.message ? data.message : 'Google login failed';
+                                                alert(msg);
+                                            })
+                                            .catch(function () {
+                                                alert('Google login request failed.');
+                                            });
+                                    }
+                                });
+
+                                google.accounts.id.renderButton(
+                                    document.getElementById('googleSignInButton'),
+                                    { theme: 'outline', size: 'large', text: 'continue_with', shape: 'pill' }
+                                );
+                            }
+
+                            initGoogle();
+                        });
+                    </script>
+                {% endif %}
                 
                 <div class="form-links">
                     <p class="forgot-password">

@@ -151,18 +151,60 @@
     </section>
   {% endif %}
 
-  <!-- FOOTER -->
-  <footer class="bg-white border-t-2 border-orange-100 mt-16">
-    <div class="max-w-7xl mx-auto px-6 py-8">
-      <div class="text-center">
-        <p class="text-gray-600 font-lato mb-2">
-          © 2025 <span class="text-orange-600 font-bold font-montserrat">JULIEKA</span>. All rights reserved.
-        </p>
-        {% if app.user %}
-          <p class="text-sm text-gray-500 font-lato">
-            Logged in as: <strong class="text-orange-600">{{ app.user.username }}</strong>
+  <footer class="relative mt-16 border-t border-orange-200/60 bg-gradient-to-b from-gray-900 via-gray-900 to-black text-gray-300">
+    <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-orange-500/50 to-transparent"></div>
+    <div class="max-w-7xl mx-auto px-6 py-14 md:py-16">
+      <div class="grid gap-12 md:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <a href="{{ path('app_landing') }}" class="inline-flex items-center gap-3 mb-4">
+            <img src="{{ asset('img/PL.png') }}" alt="JULIEKA" class="h-11 w-auto drop-shadow-md" />
+          </a>
+          <p class="text-sm leading-relaxed text-gray-400">
+            Quality products and service you can trust. Crafted with care, delivered with pride.
           </p>
-        {% endif %}
+        </div>
+        <div>
+          <h3 class="font-montserrat text-sm font-bold uppercase tracking-wider text-white mb-4">Explore</h3>
+          <ul class="space-y-3 text-sm">
+            <li><a href="{{ path('app_landing') }}" class="hover:text-orange-400 transition">Landing page</a></li>
+            <li><a href="{{ path('app_about') }}" class="hover:text-orange-400 transition">About Us</a></li>
+            <li><a href="{{ path('app_contact') }}" class="hover:text-orange-400 transition">Contact</a></li>
+            <li><a href="{{ path('app_testimonials') }}" class="hover:text-orange-400 transition">Testimonials</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-montserrat text-sm font-bold uppercase tracking-wider text-white mb-4">Shop</h3>
+          <ul class="space-y-3 text-sm">
+            <li><a href="{{ path('app_user_dashboard') }}" class="hover:text-orange-400 transition">Browse products</a></li>
+            {% if app.user %}
+              <li><a href="{{ path('app_logout') }}" class="hover:text-orange-400 transition">Logout</a></li>
+            {% else %}
+              <li><a href="{{ path('app_login') }}" class="hover:text-orange-400 transition">Login</a></li>
+              <li><a href="{{ path('app_register') }}" class="hover:text-orange-400 transition">Register</a></li>
+            {% endif %}
+          </ul>
+        </div>
+        <div>
+          <h3 class="font-montserrat text-sm font-bold uppercase tracking-wider text-white mb-4">Stay in touch</h3>
+          <p class="text-sm text-gray-400 mb-3">Questions? We are happy to help.</p>
+          <a href="{{ path('app_contact') }}" class="inline-flex items-center gap-2 text-sm font-semibold text-orange-400 hover:text-orange-300 transition">
+            <i class="fa-solid fa-envelope"></i>
+            Contact form
+          </a>
+          {% if app.user %}
+            <p class="mt-4 text-xs text-gray-500">
+              Signed in as <span class="text-orange-400/90 font-medium">{{ app.user.email }}</span>
+            </p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-8 md:flex-row">
+        <p class="text-center text-xs text-gray-500 md:text-left">
+          © {{ "now"|date("Y") }} <span class="text-orange-400/90 font-semibold">JULIEKA</span>. All rights reserved.
+        </p>
+        <p class="text-center text-xs text-gray-600 md:text-right">
+          Built with care for our customers.
+        </p>
       </div>
     </div>
   </footer>

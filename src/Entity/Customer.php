@@ -4,6 +4,9 @@ namespace App\Entity;
 
 use App\Repository\CustomerRepository;
 use Doctrine\ORM\Mapping as ORM;
+use apiplatform\metadata\ApiResource;
+
+#[ApiResource]
 
 #[ORM\Entity(repositoryClass: CustomerRepository::class)]
 class Customer

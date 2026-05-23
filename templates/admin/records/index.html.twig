@@ -170,10 +170,10 @@
                                                 <td class="px-6 py-4 text-sm text-gray-800">₱{{ product.price|number_format(2) }}</td>
                                             </tr>
                                         {% endfor %}
-                                        {% if products|length > 10 %}
+                                        {% if (limit is defined) and (products|length >= limit) %}
                                             <tr>
                                                 <td colspan="4" class="px-6 py-4 text-sm text-gray-500 text-center">
-                                                    ... and {{ products|length - 10 }} more. 
+                                                    Showing the latest {{ products|length }} products (limited to {{ limit }}). 
                                                     <a href="{{ path('app_product_index') }}" class="text-orange-600 hover:underline">View all</a>
                                                 </td>
                                             </tr>
@@ -209,10 +209,10 @@
                                                 <td class="px-6 py-4 text-sm text-gray-800">₱{{ order.totalAmount|number_format(2) }}</td>
                                             </tr>
                                         {% endfor %}
-                                        {% if orders|length > 10 %}
+                                        {% if (limit is defined) and (orders|length >= limit) %}
                                             <tr>
                                                 <td colspan="4" class="px-6 py-4 text-sm text-gray-500 text-center">
-                                                    ... and {{ orders|length - 10 }} more. 
+                                                    Showing the latest {{ orders|length }} orders (limited to {{ limit }}). 
                                                     <a href="{{ path('app_order_index') }}" class="text-blue-600 hover:underline">View all</a>
                                                 </td>
                                             </tr>
@@ -248,10 +248,10 @@
                                                 <td class="px-6 py-4 text-sm text-gray-800">{{ customer.phoneNumber }}</td>
                                             </tr>
                                         {% endfor %}
-                                        {% if customers|length > 10 %}
+                                        {% if (limit is defined) and (customers|length >= limit) %}
                                             <tr>
                                                 <td colspan="4" class="px-6 py-4 text-sm text-gray-500 text-center">
-                                                    ... and {{ customers|length - 10 }} more. 
+                                                    Showing the latest {{ customers|length }} customers (limited to {{ limit }}). 
                                                     <a href="{{ path('app_customer_index') }}" class="text-green-600 hover:underline">View all</a>
                                                 </td>
                                             </tr>
@@ -291,10 +291,10 @@
                                                 <td class="px-6 py-4 text-sm text-gray-800">{{ stock.quantity ?? 'N/A' }}</td>
                                             </tr>
                                         {% endfor %}
-                                        {% if stocks|length > 10 %}
+                                        {% if (limit is defined) and (stocks|length >= limit) %}
                                             <tr>
                                                 <td colspan="3" class="px-6 py-4 text-sm text-gray-500 text-center">
-                                                    ... and {{ stocks|length - 10 }} more. 
+                                                    Showing the latest {{ stocks|length }} stock records (limited to {{ limit }}). 
                                                     <a href="{{ path('app_stock_index') }}" class="text-purple-600 hover:underline">View all</a>
                                                 </td>
                                             </tr>
@@ -307,7 +307,7 @@
                 </div>
 
                 <footer class="mt-10 text-sm text-gray-500 text-center relative z-10">
-                    © 2025 <span class="text-orange-500 font-semibold">IFMS Admin</span> — All Rights Reserved.
+                    © 2025 <span class="text-orange-500 font-semibold">JULIEKA Admin</span> — All Rights Reserved.
                 </footer>
             </main>
         </div>

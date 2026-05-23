@@ -57,10 +57,19 @@
                     <i class="fa-solid fa-users"></i> Customers
                 </a>
                 {% if is_granted('ROLE_ADMIN') %}
-                <a href="{{ path('app_settings') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
-                    <i class="fa-solid fa-gear"></i> Settings
-                </a>
-                {% endif %}
+        <a href="{{ path('app_admin_users') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-user-shield"></i> User Management
+        </a>
+        <a href="{{ path('app_admin_records') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-database"></i> All Records
+        </a>
+        <a href="{{ path('app_admin_activity_logs') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-clipboard-list"></i> Activity Logs
+        </a>
+        <a href="{{ path('app_settings') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-gear"></i> Settings
+        </a>
+        {% endif %}
             </nav>
 
             <div class="mt-6">
@@ -105,7 +114,7 @@
                         <img src="{{ asset('img/Bed.png') }}" alt="avatar" class="w-10 h-10 rounded-full border-2 border-orange-400 object-cover shadow-md" />
                         <div class="hidden sm:block text-sm">
                             {% if app.user %}
-                                <div class="font-semibold text-gray-800 font-lato">{{ app.user.username }}</div>
+                                <div class="font-semibold text-gray-800 font-lato">{{ app.user.email }}</div>
                                 <div class="text-xs text-gray-500 font-lato">
                                     {% if is_granted('ROLE_ADMIN') %}
                                       Admin
@@ -159,7 +168,7 @@
                             <div class="flex-1">
                                 <div class="flex items-center gap-3 mb-2">
                                     <h2 class="text-3xl font-bold text-gray-800">{{ product.name }}</h2>
-                                    <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-semibold">In Stock</span>
+                                    <span class="px-3 py-1 rounded-full text-xs font-semibold {{ stockStatus == 'In Stock' ? 'bg-green-100 text-green-700' : stockStatus == 'Low Stock' ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700' }}">{{ stockStatus }}</span>
                                 </div>
                                 <div class="flex flex-wrap gap-4 text-sm text-gray-600">
                                     <div class="flex items-center gap-2">
@@ -177,14 +186,7 @@
                                 </div>
                             </div>
 
-                            <!-- Action Buttons -->
-                            <div class="flex gap-2">
-                                <a href="{{ path('app_user_dashboard') }}" 
-                                   class="px-4 py-2 bg-orange-500 text-white rounded-lg font-semibold hover:bg-orange-600 transition flex items-center gap-2 shadow-md hover:shadow-lg">
-                                    <i class="fa-solid fa-arrow-left"></i>
-                                    <span>Back to Browse</span>
-                                </a>
-                            </div>
+                            
                         </div>
                     </div>
 
@@ -304,44 +306,63 @@
                     </div>
 
                     <!-- Action Buttons -->
-                    <div class="flex justify-between items-center gap-4 flex-wrap">
-                        <a href="{{ path('app_user_dashboard') }}" 
-                           class="inline-flex items-center gap-2 px-6 py-3 bg-white border-2 border-orange-500 text-orange-600 rounded-lg font-semibold hover:bg-orange-50 transition-all duration-200 shadow-md hover:shadow-lg">
-                            <i class="fa-solid fa-arrow-left"></i>
-                            <span>Back to Browse</span>
-                        </a>
-                    </div>
+          <div class="flex justify-between items-center gap-4 flex-wrap">
+            <a href="{{ path('app_user_dashboard') }}" 
+               class="inline-flex items-center gap-2 px-6 py-3 bg-white border-2 border-orange-500 text-orange-600 rounded-lg font-semibold hover:bg-orange-50 transition-all duration-200 shadow-md hover:shadow-lg">
+              <i class="fa-solid fa-arrow-left"></i>
+              <span>Back to Browse Product</span>
+            </a>
 
-                    <!-- Hidden Delete Form -->
+            {% set canDelete = (is_granted('ROLE_ADMIN')) or (is_granted('ROLE_STAFF') and app.user and product.createdBy and product.createdBy.id == app.user.id) %}
+            {% if canDelete %}
+              <!-- Delete Button -->
+              <button onclick="confirmDelete()"
+                      class="inline-flex items-center gap-2 px-6 py-3 bg-white border-2 border-red-500 text-red-600 rounded-lg font-semibold hover:bg-red-50 transition-all duration-200 shadow-md hover:shadow-lg">
+                <i class="fa-solid fa-trash-alt"></i>
+                <span>Delete Product</span>
+              </button>
+            {% endif %}
+          </div>
+
+          <!-- Hidden Delete Form -->
+          {% if canDelete %}
+            <div id="deleteFormContainer" style="display: none;">
+              <form method="post" action="{{ path('app_product_delete', {'id': product.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ product.id) }}">
+              </form>
+            </div>
+          {% endif %}
                 </div>
 
                 <footer class="mt-10 text-sm text-gray-500 text-center relative z-10">
-                    © 2025 <span class="text-orange-500 font-semibold">IFMS Admin</span> — All Rights Reserved.
+                    © 2025 <span class="text-orange-500 font-semibold">JULIEKA Admin</span> — All Rights Reserved.
                 </footer>
             </main>
         </div>
     </div>
 
-    <!-- Delete Confirmation Modal -->
-    <div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 transform transition-all">
-            <div class="flex items-center justify-center w-16 h-16 mx-auto bg-red-100 rounded-full mb-4">
-                <i class="fa-solid fa-exclamation-triangle text-red-600 text-2xl"></i>
-            </div>
-            <h3 class="text-2xl font-bold text-gray-800 text-center mb-2">Delete Product?</h3>
-            <p class="text-gray-600 text-center mb-6">Are you sure you want to delete <strong>{{ product.name }}</strong>? This action cannot be undone.</p>
-            <div class="flex gap-3">
-                <button onclick="closeDeleteModal()" 
-                        class="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition">
-                    Cancel
-                </button>
-                <button onclick="submitDelete()" 
-                        class="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition">
-                    Delete
-                </button>
-            </div>
-        </div>
-    </div>
+    {% if canDelete %}
+      <!-- Delete Confirmation Modal -->
+      <div id="deleteModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+          <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 transform transition-all">
+              <div class="flex items-center justify-center w-16 h-16 mx-auto bg-red-100 rounded-full mb-4">
+                  <i class="fa-solid fa-exclamation-triangle text-red-600 text-2xl"></i>
+              </div>
+              <h3 class="text-2xl font-bold text-gray-800 text-center mb-2">Delete Product?</h3>
+              <p class="text-gray-600 text-center mb-6">Are you sure you want to delete <strong>{{ product.name }}</strong>? This action cannot be undone.</p>
+              <div class="flex gap-3">
+                  <button onclick="closeDeleteModal()"
+                          class="flex-1 px-4 py-3 bg-gray-100 text-gray-700 rounded-lg font-semibold hover:bg-gray-200 transition">
+                      Cancel
+                  </button>
+                  <button onclick="submitDelete()"
+                          class="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition">
+                      Delete
+                  </button>
+              </div>
+          </div>
+      </div>
+    {% endif %}
 
     <script>
         const mobileBtn = document.getElementById('mobileMenuBtn');

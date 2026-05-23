@@ -38,5 +38,30 @@ class StockRepository extends ServiceEntityRepository
             $this->em()->flush();
         }
     }
+
+    public function getStatusSummary(): array
+    {
+        $results = $this->createQueryBuilder('s')
+            ->select('s.status AS status', 'COUNT(s.id) AS items', 'SUM(s.quantity) AS quantity')
+            ->groupBy('s.status')
+            ->getQuery()
+            ->getArrayResult();
+
+        $summary = [
+            'In Stock' => ['items' => 0, 'quantity' => 0],
+            'Low Stock' => ['items' => 0, 'quantity' => 0],
+            'Out of Stock' => ['items' => 0, 'quantity' => 0],
+        ];
+
+        foreach ($results as $row) {
+            $status = $row['status'] ?? 'In Stock';
+            $summary[$status] = [
+                'items' => (int) $row['items'],
+                'quantity' => (int) $row['quantity'],
+            ];
+        }
+
+        return $summary;
+    }
 }
 

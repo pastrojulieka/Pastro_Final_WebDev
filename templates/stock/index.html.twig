@@ -51,6 +51,15 @@
           <i class="fa-solid fa-users"></i> Customers
         </a>
         {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_admin_users') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-user-shield"></i> User Management
+        </a>
+        <a href="{{ path('app_admin_records') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-database"></i> All Records
+        </a>
+        <a href="{{ path('app_admin_activity_logs') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-clipboard-list"></i> Activity Logs
+        </a>
         <a href="{{ path('app_settings') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
           <i class="fa-solid fa-gear"></i> Settings
         </a>
@@ -92,6 +101,45 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            {% set inStock = statusSummary['In Stock'] ?? {'items': 0, 'quantity': 0} %}
+            {% set lowStock = statusSummary['Low Stock'] ?? {'items': 0, 'quantity': 0} %}
+            {% set outStock = statusSummary['Out of Stock'] ?? {'items': 0, 'quantity': 0} %}
+
+            <div class="rounded-3xl bg-white border border-orange-100 shadow-sm p-6">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold uppercase tracking-wide text-gray-500">In Stock</p>
+                  <p class="mt-3 text-3xl font-bold text-gray-900">{{ inStock.items }}</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-800">In Stock</span>
+              </div>
+              <p class="mt-4 text-sm text-gray-500">Total quantity: <strong>{{ inStock.quantity }}</strong></p>
+            </div>
+
+            <div class="rounded-3xl bg-white border border-orange-100 shadow-sm p-6">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold uppercase tracking-wide text-gray-500">Low Stock</p>
+                  <p class="mt-3 text-3xl font-bold text-gray-900">{{ lowStock.items }}</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-yellow-100 px-3 py-1 text-sm font-semibold text-yellow-800">Low Stock</span>
+              </div>
+              <p class="mt-4 text-sm text-gray-500">Total quantity: <strong>{{ lowStock.quantity }}</strong></p>
+            </div>
+
+            <div class="rounded-3xl bg-white border border-orange-100 shadow-sm p-6">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-semibold uppercase tracking-wide text-gray-500">Out of Stock</p>
+                  <p class="mt-3 text-3xl font-bold text-gray-900">{{ outStock.items }}</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-red-100 px-3 py-1 text-sm font-semibold text-red-800">Out of Stock</span>
+              </div>
+              <p class="mt-4 text-sm text-gray-500">Total quantity: <strong>{{ outStock.quantity }}</strong></p>
+            </div>
+          </div>
+
           {% if stocks %}
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {% for stock in stocks %}
@@ -119,6 +167,12 @@
                     <div class="flex items-center gap-2">
                       <i class="fa-solid fa-box text-orange-500"></i>
                       <h3 class="text-lg font-bold text-gray-800 truncate">{{ stock.product.name }}</h3>
+                    </div>
+
+                    <div class="text-sm text-gray-600">
+                      <span class="inline-flex items-center gap-2 px-2 py-1 rounded-full text-xs font-semibold {{ stock.status == 'In Stock' ? 'bg-green-100 text-green-800' : stock.status == 'Low Stock' ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800' }}">
+                        {{ stock.status }}
+                      </span>
                     </div>
 
                     <div class="text-sm text-gray-600">

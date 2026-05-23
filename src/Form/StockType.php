@@ -7,6 +7,7 @@ use App\Entity\Product;
 use App\Entity\Stock;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -24,6 +25,15 @@ class StockType extends AbstractType
             ->add('quantity', IntegerType::class, [
                 'label' => 'Quantity',
                 'attr' => ['min' => 0]
+            ])
+            ->add('status', ChoiceType::class, [
+                'label' => 'Status',
+                'choices' => [
+                    'In Stock' => 'In Stock',
+                    'Low Stock' => 'Low Stock',
+                    'Out of Stock' => 'Out of Stock',
+                ],
+                'placeholder' => 'Select status',
             ])
         ;
     }

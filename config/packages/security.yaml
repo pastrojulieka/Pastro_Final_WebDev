@@ -11,15 +11,33 @@ security:
         app_user_provider:
             entity:
                 class: App\Entity\User
-                property: username
+                property: email
 
     firewalls:
         dev:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
+
+        login:
+            pattern: ^/api/login
+            stateless: true
+            provider: app_user_provider
+            json_login:
+                check_path: /api/login
+                username_path: email
+                password_path: password
+                success_handler: App\Security\JWTAuthenticationSuccessHandler
+
+        api_platform:     
+            pattern: ^/api
+            stateless: true
+            provider: app_user_provider
+            jwt: ~
+
         main:
             lazy: true
             provider: app_user_provider
+            user_checker: App\Security\EmailVerifiedUserChecker
             custom_authenticator: App\Security\LoginAuthenticator
             access_denied_handler: App\Security\AccessDeniedHandler
             logout:
@@ -42,14 +60,22 @@ security:
         - { path: ^/settings, roles: ROLE_ADMIN }
         
         # Staff routes
+        - { path: ^/staff/google, roles: PUBLIC_ACCESS }
         - { path: ^/staff, roles: ROLE_STAFF }
         
         # User routes
-        - { path: ^/user/dashboard, roles: ROLE_USER }
+        # Allow public browsing of products (ordering/cart still requires login)
+        - { path: ^/user/dashboard, roles: PUBLIC_ACCESS }
         
         # Public routes
         - { path: ^/login, roles: PUBLIC_ACCESS }
         - { path: ^/register, roles: PUBLIC_ACCESS }
+        - { path: ^/verify-email, roles: PUBLIC_ACCESS }
+
+        - { path: ^/api/login, roles: PUBLIC_ACCESS }
+        - { path: ^/api/register, roles: PUBLIC_ACCESS }
+        - { path: ^/api/verify-email, roles: PUBLIC_ACCESS }
+        - { path: ^/api, roles: IS_AUTHENTICATED }
 
 when@test:
     security:

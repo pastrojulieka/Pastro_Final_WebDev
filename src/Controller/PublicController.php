@@ -33,10 +33,15 @@ final class PublicController extends AbstractController
     #[Route('/contact', name: 'app_contact')]
     public function contact(Request $request, MailerInterface $mailer): Response
     {
+        // Optional: embed a third-party form (e.g., Google Forms) if configured.
+        // When set, the iframe handles submissions and provides feedback inside the form.
+        $googleFormsEmbedUrl = getenv('GOOGLE_FORMS_CONTACT_EMBED_URL') ?: null;
+
         $success = false;
         $error = null;
 
-        if ($request->isMethod('POST')) {
+        // Only handle the local fallback form submission when an embed isn't configured.
+        if (!$googleFormsEmbedUrl && $request->isMethod('POST')) {
             $name = $request->request->get('name');
             $email = $request->request->get('email');
             $subject = $request->request->get('subject');
@@ -70,7 +75,14 @@ final class PublicController extends AbstractController
         return $this->render('public/contact.html.twig', [
             'success' => $success,
             'error' => $error,
+            'googleFormsEmbedUrl' => $googleFormsEmbedUrl,
         ]);
+    }
+
+    #[Route('/testimonials', name: 'app_testimonials')]
+    public function testimonials(): Response
+    {
+        return $this->render('public/testimonials.html.twig');
     }
 }
 

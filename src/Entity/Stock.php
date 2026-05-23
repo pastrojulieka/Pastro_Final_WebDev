@@ -4,6 +4,9 @@ namespace App\Entity;
 
 use App\Repository\StockRepository;
 use Doctrine\ORM\Mapping as ORM;
+use apiplatform\metadata\ApiResource;
+
+#[ApiResource]
 
 #[ORM\Entity(repositoryClass: StockRepository::class)]
 class Stock
@@ -19,6 +22,9 @@ class Stock
 
     #[ORM\Column]
     private ?int $quantity = null;
+
+    #[ORM\Column(length: 20)]
+    private ?string $status = 'In Stock';
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true)]
@@ -48,6 +54,17 @@ class Stock
     public function setQuantity(int $quantity): static
     {
         $this->quantity = $quantity;
+        return $this;
+    }
+
+    public function getStatus(): ?string
+    {
+        return $this->status;
+    }
+
+    public function setStatus(string $status): static
+    {
+        $this->status = $status;
         return $this;
     }
 

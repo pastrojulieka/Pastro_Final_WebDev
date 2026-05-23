@@ -2,9 +2,11 @@
 
 namespace App\Controller;
 
+use App\Entity\ActivityLog;
 use App\Entity\Stock;
 use App\Form\StockType;
 use App\Repository\StockRepository;
+use App\Service\ActivityLogService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,11 +15,16 @@ use Symfony\Component\Routing\Annotation\Route;
 #[Route('/stock')]
 class StockController extends AbstractController
 {
+    public function __construct(
+        private ActivityLogService $activityLogService,
+    ) {
+    }
     #[Route('/', name: 'app_stock_index', methods: ['GET'])]
     public function index(StockRepository $stockRepository): Response
     {
         return $this->render('stock/index.html.twig', [
             'stocks' => $stockRepository->findAll(),
+            'statusSummary' => $stockRepository->getStatusSummary(),
         ]);
     }
 
@@ -35,6 +42,16 @@ class StockController extends AbstractController
             }
             $stockRepository->save($stock, true);
 
+            // Log the creation
+            $this->activityLogService->log(
+                $this->getUser(),
+                ActivityLog::ACTION_CREATE,
+                'Stock',
+                (string)$stock->getId(),
+                "Created stock for product: {$stock->getProduct()->getName()}"
+            );
+
+            $this->addFlash('success', 'Stock created successfully!');
             return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -55,13 +72,8 @@ class StockController extends AbstractController
     #[Route('/{id}/edit', name: 'app_stock_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Stock $stock, StockRepository $stockRepository): Response
     {
-        // Check if staff can only edit their own records
-        if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
-            if ($stock->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only edit your own records.');
-                return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
-            }
-        }
+        // Staff and Admin can edit all stocks - no restrictions
+        // If you want to add any permission checks, do it here
 
         $form = $this->createForm(StockType::class, $stock);
         $form->handleRequest($request);
@@ -69,6 +81,16 @@ class StockController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $stockRepository->save($stock, true);
 
+            // Log the update
+            $this->activityLogService->log(
+                $this->getUser(),
+                ActivityLog::ACTION_UPDATE,
+                'Stock',
+                (string)$stock->getId(),
+                "Updated stock for product: {$stock->getProduct()->getName()}"
+            );
+
+            $this->addFlash('success', 'Stock updated successfully!');
             return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
         }
 
@@ -82,18 +104,32 @@ class StockController extends AbstractController
     public function delete(Request $request, Stock $stock, StockRepository $stockRepository): Response
     {
         // Check if staff can only delete their own records
+        // Admin can delete any stock
         if ($this->isGranted('ROLE_STAFF') && !$this->isGranted('ROLE_ADMIN')) {
             if ($stock->getCreatedBy() !== $this->getUser()) {
-                $this->addFlash('error', 'You can only delete your own records.');
+                $this->addFlash('error', 'You can only delete your own stocks.');
                 return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
             }
         }
 
         if ($this->isCsrfTokenValid('delete'.$stock->getId(), $request->request->get('_token'))) {
+            $productName = $stock->getProduct()->getName(); // Store name before deletion
+            $stockId = (string)$stock->getId();
+
             $stockRepository->remove($stock, true);
+
+            // Log the deletion
+            $this->activityLogService->log(
+                $this->getUser(),
+                ActivityLog::ACTION_DELETE,
+                'Stock',
+                $stockId,
+                "Deleted stock for product: {$productName}"
+            );
+
+            $this->addFlash('success', 'Stock deleted successfully!');
         }
 
         return $this->redirectToRoute('app_stock_index', [], Response::HTTP_SEE_OTHER);
     }
 }
-

@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Form\UserFormType;
+use App\Repository\ActivityLogRepository;
 use App\Repository\UserRepository;
 use App\Repository\ProductRepository;
 use App\Repository\OrderRepository;
@@ -22,7 +23,8 @@ final class AdminController extends AbstractController
     #[Route('/users', name: 'app_admin_users')]
     public function index(UserRepository $userRepository): Response
     {
-        $users = $userRepository->findAll();
+        // Avoid unbounded queries that can slow/hang on large datasets.
+        $users = $userRepository->findBy([], ['id' => 'DESC'], 500);
 
         return $this->render('admin/users/index.html.twig', [
             'users' => $users,
@@ -140,6 +142,18 @@ final class AdminController extends AbstractController
         return $this->redirectToRoute('app_admin_users');
     }
 
+    #[Route('/activity-logs', name: 'app_admin_activity_logs')]
+    public function activityLogs(Request $request, ActivityLogRepository $activityLogRepository): Response
+    {
+        $search = $request->query->get('search', '');
+        $logs = $activityLogRepository->searchLogs($search, 500);
+
+        return $this->render('admin/activity_logs/index.html.twig', [
+            'logs' => $logs,
+            'search' => $search,
+        ]);
+    }
+
     #[Route('/records', name: 'app_admin_records')]
     public function viewAllRecords(
         ProductRepository $productRepository,
@@ -148,11 +162,13 @@ final class AdminController extends AbstractController
         StockRepository $stockRepository,
         UserRepository $userRepository
     ): Response {
-        $products = $productRepository->findAll();
-        $orders = $orderRepository->findAll();
-        $customers = $customerRepository->findAll();
-        $stocks = $stockRepository->findAll();
-        $users = $userRepository->findAll();
+        // Avoid unbounded queries: these pages are dashboards, not exports.
+        $limit = 200;
+        $products = $productRepository->findBy([], ['id' => 'DESC'], $limit);
+        $orders = $orderRepository->findBy([], ['id' => 'DESC'], $limit);
+        $customers = $customerRepository->findBy([], ['id' => 'DESC'], $limit);
+        $stocks = $stockRepository->findBy([], ['id' => 'DESC'], $limit);
+        $users = $userRepository->findBy([], ['id' => 'DESC'], $limit);
 
         return $this->render('admin/records/index.html.twig', [
             'products' => $products,
@@ -160,6 +176,7 @@ final class AdminController extends AbstractController
             'customers' => $customers,
             'stocks' => $stocks,
             'users' => $users,
+            'limit' => $limit,
         ]);
     }
 }

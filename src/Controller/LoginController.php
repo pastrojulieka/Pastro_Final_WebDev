@@ -9,6 +9,7 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class LoginController extends AbstractController
 {
+    
     #[Route(path: '/login', name: 'app_login')]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
@@ -28,7 +29,21 @@ class LoginController extends AbstractController
         // last username entered by the user
         $lastUsername = $authenticationUtils->getLastUsername();
 
-        return $this->render('security/login.html.twig', ['last_username' => $lastUsername, 'error' => $error]);
+        // Optional: enables Staff Google sign-in on the login page (ID-token flow).
+        // Prefer Symfony env bags over getenv() for better cross-platform reliability.
+        $googleClientId = $_ENV['GOOGLE_STAFF_OAUTH_CLIENT_ID']
+            ?? $_SERVER['GOOGLE_STAFF_OAUTH_CLIENT_ID']
+            ?? null;
+        $googleClientId = is_string($googleClientId) ? trim($googleClientId) : null;
+        if ($googleClientId === '') {
+            $googleClientId = null;
+        }
+
+        return $this->render('security/login.html.twig', [
+            'last_username' => $lastUsername,
+            'error' => $error,
+            'googleClientId' => $googleClientId,
+        ]);
     }
 
     #[Route(path: '/logout', name: 'app_logout')]

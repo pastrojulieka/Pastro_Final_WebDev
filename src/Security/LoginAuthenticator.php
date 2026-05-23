@@ -30,14 +30,14 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
 
     public function authenticate(Request $request): Passport
     {
-        $username = (string) $request->request->get('username', '');
+        $email = (string) $request->request->get('email', '');
         $password = (string) $request->request->get('password', '');
 
-        // store last username in session (avoid direct dependency on Security class)
-        $request->getSession()->set('_security.last_username', $username);
+        // store last email in session (avoid direct dependency on Security class)
+        $request->getSession()->set('_security.last_username', $email);
 
         return new Passport(
-            new UserBadge($username),
+            new UserBadge($email),
             new PasswordCredentials($password),
             [
                 new CsrfTokenBadge('authenticate', (string) $request->request->get('_csrf_token')),

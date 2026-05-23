@@ -19,9 +19,9 @@ class UserFormType extends AbstractType
         $isEdit = $options['is_edit'] ?? false;
         
         $builder
-            ->add('username', TextType::class, [
-                'label' => 'Username',
-                'attr' => ['class' => 'form-control', 'placeholder' => 'Enter username'],
+            ->add('email', TextType::class, [
+                'label' => 'Email',
+                'attr' => ['class' => 'form-control', 'placeholder' => 'Enter email address'],
             ])
             ->add('role', ChoiceType::class, [
                 'label' => 'Role',

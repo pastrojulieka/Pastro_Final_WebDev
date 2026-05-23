@@ -59,10 +59,19 @@
                     <i class="fa-solid fa-users"></i> Customers
                 </a>
                 {% if is_granted('ROLE_ADMIN') %}
-                <a href="{{ path('app_settings') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
-                    <i class="fa-solid fa-gear"></i> Settings
-                </a>
-                {% endif %}
+        <a href="{{ path('app_admin_users') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-user-shield"></i> User Management
+        </a>
+        <a href="{{ path('app_admin_records') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-database"></i> All Records
+        </a>
+        <a href="{{ path('app_admin_activity_logs') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-clipboard-list"></i> Activity Logs
+        </a>
+        <a href="{{ path('app_settings') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg font-medium hover:bg-orange-50 hover:text-orange-600 transition">
+          <i class="fa-solid fa-gear"></i> Settings
+        </a>
+        {% endif %}
             </nav>
 
             <div class="mt-6">
@@ -115,7 +124,7 @@
                     <div class="flex items-center gap-3">
                         <img src="{{ asset('img/Bed.png') }}" alt="avatar" class="w-10 h-10 rounded-full border-2 border-orange-400 object-cover shadow-md" />
                         <div class="hidden sm:block text-sm">
-                            <div class="font-semibold text-gray-800 font-lato">{{ app.user.username }}</div>
+                            <div class="font-semibold text-gray-800 font-lato">{{ app.user.email }}</div>
                             <div class="text-xs text-gray-500 font-lato">
                                 {% if is_granted('ROLE_ADMIN') %}
                                   Admin
@@ -423,7 +432,7 @@
                 </div>
 
                 <footer class="mt-10 text-sm text-gray-500 text-center relative z-10">
-                    © 2025 <span class="text-orange-500 font-semibold">IFMS Admin</span> — All Rights Reserved.
+                    © 2025 <span class="text-orange-500 font-semibold">JULIEKA Admin</span> — All Rights Reserved.
                 </footer>
             </main>
         </div>
