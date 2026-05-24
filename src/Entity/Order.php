@@ -5,9 +5,6 @@ namespace App\Entity;
 use App\Repository\OrderRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use apiplatform\metadata\ApiResource;
-
-#[ApiResource]
 
 #[ORM\Entity(repositoryClass: OrderRepository::class)]
 #[ORM\Table(name: '`order`')]
@@ -173,22 +170,4 @@ class Order
 
         return $this;
     }
-
-    /**
- * @return Order[] Returns an array of Order objects matching the search query
- */
-public function search(string $query): array
-{
-    return $this->createQueryBuilder('o')
-        ->where('o.customer_name LIKE :query')
-        ->orWhere('o.product_name LIKE :query')
-        ->orWhere('o.material LIKE :query')
-        ->orWhere('o.color LIKE :query')
-        ->orWhere('CAST(o.id AS string) LIKE :query')
-        ->setParameter('query', '%' . $query . '%')
-        ->orderBy('o.date', 'DESC')
-        ->setMaxResults(20)
-        ->getQuery()
-        ->getResult();
-}
 }

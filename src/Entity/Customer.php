@@ -4,9 +4,6 @@ namespace App\Entity;
 
 use App\Repository\CustomerRepository;
 use Doctrine\ORM\Mapping as ORM;
-use apiplatform\metadata\ApiResource;
-
-#[ApiResource]
 
 #[ORM\Entity(repositoryClass: CustomerRepository::class)]
 class Customer
@@ -96,21 +93,4 @@ class Customer
 
         return $this;
     }
-
-    /**
- * @return Customer[] Returns an array of Customer objects matching the search query
- */
-public function search(string $query): array
-{
-    return $this->createQueryBuilder('c')
-        ->where('c.name LIKE :query')
-        ->orWhere('c.email_address LIKE :query')
-        ->orWhere('c.phone_number LIKE :query')
-        ->orWhere('c.address LIKE :query')
-        ->setParameter('query', '%' . $query . '%')
-        ->orderBy('c.name', 'ASC')
-        ->setMaxResults(20)
-        ->getQuery()
-        ->getResult();
-}
 }

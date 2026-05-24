@@ -4,9 +4,6 @@ namespace App\Entity;
 
 use App\Repository\StockRepository;
 use Doctrine\ORM\Mapping as ORM;
-use apiplatform\metadata\ApiResource;
-
-#[ApiResource]
 
 #[ORM\Entity(repositoryClass: StockRepository::class)]
 class Stock
