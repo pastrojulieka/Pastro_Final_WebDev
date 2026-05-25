@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Customer;
 use App\Entity\User;
 use App\Repository\CustomerRepository;
+use App\Service\MercurePublisher;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -60,7 +61,8 @@ class ApiCustomerController extends AbstractController
         Request $request, 
         CustomerRepository $customerRepository,
         EntityManagerInterface $entityManager,
-        ValidatorInterface $validator
+        ValidatorInterface $validator,
+        MercurePublisher $publisher
     ): JsonResponse {
         $user = $this->getUser();
         
@@ -121,16 +123,25 @@ class ApiCustomerController extends AbstractController
         $entityManager->persist($customer);
         $entityManager->flush();
 
+        /** @var User $user */
+        $profilePayload = [
+            'id'           => $customer->getId(),
+            'name'         => $customer->getName(),
+            'email_address' => $customer->getEmailAddress(),
+            'phone_number' => $customer->getPhoneNumber(),
+            'address'      => $customer->getAddress(),
+        ];
+
+        try {
+            $publisher->publishProfileUpdate($user->getId(), $profilePayload);
+        } catch (\Throwable) {
+            // Mercure hub may not be available in all environments
+        }
+
         return new JsonResponse([
             'success' => true,
             'message' => 'Profile updated successfully',
-            'data' => [
-                'id' => $customer->getId(),
-                'name' => $customer->getName(),
-                'email_address' => $customer->getEmailAddress(),
-                'phone_number' => $customer->getPhoneNumber(),
-                'address' => $customer->getAddress()
-            ]
+            'data' => $profilePayload,
         ]);
     }
 

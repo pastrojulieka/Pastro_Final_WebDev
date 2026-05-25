@@ -91,6 +91,54 @@
                     animation: none !important;
                     transition: none !important;
                 }
+
+                /* Mercure Real-Time Toast Notifications */
+                .mercure-toast-container {
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    z-index: 9999;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    pointer-events: none;
+                }
+                .mercure-toast {
+                    pointer-events: auto;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    padding: 14px 20px;
+                    border-radius: 12px;
+                    background: white;
+                    border-left: 4px solid #f97316;
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+                    animation: mercureSlideIn 0.4s ease-out, mercureFadeOut 0.4s ease-in 4.6s forwards;
+                    font-family: 'Lato', sans-serif;
+                    max-width: 380px;
+                }
+                .mercure-toast.toast-created { border-left-color: #22c55e; }
+                .mercure-toast.toast-updated { border-left-color: #f97316; }
+                .mercure-toast.toast-deleted { border-left-color: #ef4444; }
+                .mercure-toast-icon {
+                    width: 36px; height: 36px; border-radius: 8px;
+                    display: flex; align-items: center; justify-content: center;
+                    flex-shrink: 0; font-size: 16px; color: white;
+                }
+                .toast-created .mercure-toast-icon { background: #22c55e; }
+                .toast-updated .mercure-toast-icon { background: #f97316; }
+                .toast-deleted .mercure-toast-icon { background: #ef4444; }
+                .mercure-toast-body { flex: 1; }
+                .mercure-toast-title { font-weight: 700; font-size: 0.875rem; color: #1f2937; }
+                .mercure-toast-msg { font-size: 0.75rem; color: #6b7280; margin-top: 2px; }
+                @keyframes mercureSlideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to   { transform: translateX(0);    opacity: 1; }
+                }
+                @keyframes mercureFadeOut {
+                    from { opacity: 1; }
+                    to   { opacity: 0; transform: translateX(60px); }
+                }
             </style>
         {% endblock %}
 
@@ -101,6 +149,9 @@
     <body>
         {% block body %}{% endblock %}
         
+        <!-- Mercure Real-Time Toast Container -->
+        <div id="mercureToastContainer" class="mercure-toast-container"></div>
+
         <script>
             // Apply saved appearance settings on page load
             (function() {
@@ -122,5 +173,78 @@
                 }
             })();
         </script>
+
+        {% block mercure_scripts %}
+        <script>
+        (function() {
+            // Build Mercure hub URL using current page's hostname to avoid mixed-content blocks.
+            // The hub runs on port 9090 and always uses HTTP, so force http:// protocol.
+            var mercureHost = window.location.hostname || 'localhost';
+            var hubUrl = 'http://' + mercureHost + ':9090/.well-known/mercure';
+
+            // Mixed content guard: if this page is HTTPS, browsers block http:// EventSource.
+            // Fallback: try connecting anyway — modern browsers may allow localhost exceptions.
+            if (window.location.protocol === 'https:' && mercureHost !== 'localhost' && mercureHost !== '127.0.0.1') {
+                console.warn('[Mercure] Page is HTTPS but hub is HTTP — real-time updates may be blocked. Access the app via HTTP for real-time support.');
+            }
+
+            var url = new URL(hubUrl);
+            url.searchParams.append('topic', '/api/products');
+            url.searchParams.append('topic', '/api/stocks');
+            url.searchParams.append('topic', '/api/orders');
+
+            var es = new EventSource(url, { withCredentials: false });
+            var reloadTimer = null;
+
+            var icons = {
+                product: 'fa-box',
+                stock:   'fa-warehouse',
+                order:   'fa-receipt',
+                profile: 'fa-user'
+            };
+
+            function showToast(type, action, data) {
+                var container = document.getElementById('mercureToastContainer');
+                if (!container) return;
+
+                var label = (data && data.name) || (data && data.product_name) || (data && data.customer_name) || '#' + (data && data.id || '');
+                var actionLabel = action.charAt(0).toUpperCase() + action.slice(1);
+                var typeLabel = type.charAt(0).toUpperCase() + type.slice(1);
+                var iconClass = icons[type] || 'fa-bell';
+
+                var toast = document.createElement('div');
+                toast.className = 'mercure-toast toast-' + action;
+                toast.innerHTML =
+                    '<div class="mercure-toast-icon"><i class="fa-solid ' + iconClass + '"></i></div>' +
+                    '<div class="mercure-toast-body">' +
+                        '<div class="mercure-toast-title">' + typeLabel + ' ' + actionLabel + '</div>' +
+                        '<div class="mercure-toast-msg">' + label + '</div>' +
+                    '</div>';
+                container.appendChild(toast);
+                setTimeout(function() { toast.remove(); }, 5000);
+            }
+
+            es.onmessage = function(event) {
+                try {
+                    var payload = JSON.parse(event.data);
+                    console.log('[Mercure]', payload.type, payload.action, payload.data);
+                    showToast(payload.type, payload.action, payload.data);
+
+                    // Debounce reload — wait 2s after last event to avoid rapid reloads
+                    if (reloadTimer) clearTimeout(reloadTimer);
+                    reloadTimer = setTimeout(function() {
+                        window.location.reload();
+                    }, 2000);
+                } catch (e) {
+                    console.warn('[Mercure] Failed to parse event:', e);
+                }
+            };
+
+            es.onerror = function() {
+                console.warn('[Mercure] EventSource connection error — will auto-reconnect.');
+            };
+        })();
+        </script>
+        {% endblock %}
     </body>
 </html>
